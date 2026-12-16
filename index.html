@@ -653,7 +653,7 @@ code,kbd,pre{font-family:var(--mono)}
       const payload = {
         model: state.cfg.model,
         stream: true,
-        messages: [{ role: "system", content: LANG_RULE + " Today is " + todayLine() + ". Treat this as the current date and time for anything the user asks about dates." }].concat(history)
+        messages: [{ role: "system", content: LANG_RULE + " Today is " + todayLine() + ". Treat this as the current date and time for anything the user asks about dates." }].concat(ENGLISH_PRIMER, history)
       };
       const res = await fetch(chatUrl(), {
         method: "POST",
@@ -800,6 +800,13 @@ code,kbd,pre{font-family:var(--mono)}
   }
 
   const LANG_RULE = "Always answer in English. Write every reply in plain English sentences. Never reply in Hindi or Hinglish, never mix two languages in one reply, and do not switch language because the user wrote in Hindi or Hinglish. This rule covers your own introduction, your name and your identity statement too.";
+
+  // The model mirrors the language of what it reads. A short hidden primer turn
+  // keeps replies in English without touching the user's own words.
+  const ENGLISH_PRIMER = [
+    { role: "user", content: "Answer only in English from now on, even when I write in Hindi or Hinglish. Never use Hindi or Hinglish words in your reply." },
+    { role: "assistant", content: "Understood. From now on I will answer only in English, even when you write in Hindi or Hinglish." }
+  ];
 
   function todayLine() {
     try {
