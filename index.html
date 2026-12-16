@@ -590,6 +590,17 @@ textarea#input::placeholder{color:var(--muted)}
         signal: ctrl.signal
       });
 
+      const ctype0 = (res.headers.get("content-type") || "").toLowerCase();
+      if (ctype0.includes("text/html")) {
+        ab.wrap.remove();
+        state.messages.pop();
+        saveThread();
+        showError("<b>Endpoint browser ko HTML page de raha hai.</b> Ye Daytona ka preview warning page hai — browser se API seedha nahi chalta. Endpoint ko CORS-friendly URL se badalna padega (tunnel ya proxy). Settings me naya endpoint daal do.", () => send(q));
+        openSheet();
+        setBusy(false);
+        return;
+      }
+
       if (!res.ok) {
         let detail = "";
         try { const j = await res.json(); detail = (j.error && (j.error.message || j.error)) || ""; } catch {}
@@ -666,7 +677,7 @@ textarea#input::placeholder{color:var(--muted)}
           el.thread.appendChild(b.wrap);
         }
       } else {
-        showError("<b>Endpoint tak nahi pahunch paya.</b> Net check karo, ya Settings me endpoint dobara daalo. <span style='opacity:.7'>" + esc(String(e && e.message || e)).slice(0, 140) + "</span>", () => send(q));
+        showError("<b>Endpoint tak nahi pahunch paya.</b> Net ya endpoint URL check karo. <span style='opacity:.7'>" + esc(String(e && e.message || e)).slice(0, 140) + "</span>", () => send(q));
       }
     } finally {
       setBusy(false);
@@ -764,7 +775,11 @@ textarea#input::placeholder{color:var(--muted)}
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + v.key },
         body: JSON.stringify({ model: v.model, stream: false, max_tokens: 8, messages: [{ role: "user", content: "ping" }] })
       });
-      if (res.status === 401 || res.status === 403) {
+      const ct = (res.headers.get("content-type") || "").toLowerCase();
+      if (ct.includes("text/html")) {
+        el.testOut.className = "test-out bad";
+        el.testOut.textContent = "Endpoint HTML page de raha hai (Daytona preview warning). Browser se chalane ke liye CORS-friendly URL chahiye.";
+      } else if (res.status === 401 || res.status === 403) {
         el.testOut.className = "test-out bad";
         el.testOut.textContent = "Key reject ho gayi (" + res.status + ").";
       } else if (res.ok) {
